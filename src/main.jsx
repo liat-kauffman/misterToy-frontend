@@ -1,5 +1,6 @@
 
 import { createRoot } from 'react-dom/client'
+
 import { BrowserRouter as Router } from 'react-router-dom'
 // import { RootCmp } from './cmps/RootCmp.jsx'
 import './index.css'

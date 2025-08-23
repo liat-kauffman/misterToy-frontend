@@ -1,6 +1,9 @@
 import { storageService } from './async-storage.service.js'
 import { utilService ,makeId ,saveToStorage, loadFromStorage} from './util.service.js'
 
+const toy_KEY = 'toyDB'
+let gtoys = utilService.loadFromStorage(toy_KEY) || []  
+
 const labels = ['On wheels', 'Box game', 'Art', 'Baby', 'Doll', 'Puzzle',
 
 'Outdoor', 'Battery Powered']
@@ -21,18 +24,16 @@ _createtoys()
 
 
 
-const toy_KEY = 'toyDB'
-let gtoys = utilService.loadFromStorage(toy_KEY) || []  
 
 export const toyService = {
     query,
     get,
-    add,
     remove,
     save,
     getEmptyToy,
     getDefaultFilter,
     getLabels,
+    saveAll
 }
 
 function query(filterBy = {}) {
@@ -58,13 +59,18 @@ function remove(toyId) {
 function save(toy) {
     if (toy._id) {
         return storageService.put(toy_KEY, toy)
+            .then(savedToy => {
+                const idx = gtoys.findIndex(t => t._id === toy._id)
+                if (idx !== -1) gtoys[idx] = savedToy
+                utilService.saveToStorage(toy_KEY, gtoys)
+                return savedToy
+            })
     } else {
-        return storageService.post(toy_KEY, toy)
+        toy._id = makeId()
+        gtoys.unshift(toy)
+        utilService.saveToStorage(toy_KEY, gtoys)
+        return Promise.resolve(toy)
     }
-}
-
-function getEmptyToy(name = '', price = 0) {
-    return { name, price, labels: [], inStock: true }
 }
 
 function getDefaultFilter() {
@@ -75,19 +81,30 @@ function getLabels() {
     return ['On wheels', 'Box game', 'Art', 'Baby', 'Doll', 'Puzzle', 'Outdoor', 'Battery Powered']
 }
 
+
 function _createtoys() {
-   let toys = loadFromStorage(toy_KEY)
+    let toys = utilService.loadFromStorage(toy_KEY)
     if (!toys || !toys.length) {
-    saveToStorage(toy_KEY, gtoys)
+        gtoys = demoToys // demoToys should be defined somewhere
+        utilService.saveToStorage(toy_KEY, gtoys)
+    } else {
+        gtoys = toys
     }
-    return toys
+    return gtoys
 }
 
+function getEmptyToy() {
+    return {
+        name: '',
+        price: 100,
+        type: 'Funny',
+        inStock: true,
+        imgUrl: 'https://via.placeholder.com/150'
+    }
+}
 
-
-function add(toy) {
-    toy.id = makeId()
-    gtoys.unshift(toy)
-    saveToStorage('toyDB', gtoys)
-    return Promise.resolve(toy)
+function saveAll(toys) {
+    gtoys = toys
+    utilService.saveToStorage(toy_KEY, gtoys)
+    return Promise.resolve(gtoys)
 }

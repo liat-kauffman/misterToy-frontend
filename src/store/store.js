@@ -1,11 +1,11 @@
 import { combineReducers, compose, legacy_createStore as createStore } from "redux"
-import { toyReducer as ToyReducer } from "./toy.reducers.js"
+import { toyReducer as ToyReducer} from "./toy.reducer.js"
 
 
 
 
 const rootReducer = combineReducers({
-    ToyModule: ToyReducer,
+    toyModule: ToyReducer,
 })
 
 const composeEnhancers = window.__REDUX_DEVTOOLS_EXTENSION_COMPOSE__ || compose
