@@ -1,4 +1,4 @@
-
+import { toyService } from '../services/toy.service.js'
 //* TOYS
 export const SAVE_TOY = 'SAVE_TOY'
 export const SET_TOYS = 'SET_TOYS'
@@ -7,7 +7,7 @@ export const ADD_TOY = 'ADD_TOY'
 export const UPDATE_TOY = 'UPDATE_TOY'
 export const TOY_UNDO = 'TOY_UNDO'
 export const SET_IS_LOADING = 'SET_IS_LOADING'
-export const SET_FILTER = 'SET_FILTER'
+export const SET_FILTER_BY = 'SET_FILTER'
 export const TOGGLE_IS_TOY_SHOWN = 'TOGGLE_IS_TOY_SHOWN'
 export const SET_TOY = 'SET_TOY'
 
@@ -16,12 +16,8 @@ export const SET_TOY = 'SET_TOY'
 
 const initialState = {
     toys: [],
-    filterBy: {
-        name: '',           
-        inStock: undefined, 
-        labels: [],       
-        sortBy: ''         
-    },
+    filterBy: toyService.getDefaultFilter(),
+    lastToys: [],
     isLoading: false
 }
 
@@ -66,7 +62,7 @@ export function toyReducer(state = initialState, action = {}) {
                 ...state,
                 isLoading: action.isLoading
             }
-        case SET_FILTER:
+        case SET_FILTER_BY:
             return {
                 ...state,
                 filterBy: { ...state.filterBy, ...action.filterBy }

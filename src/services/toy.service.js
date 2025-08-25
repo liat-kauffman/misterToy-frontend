@@ -1,110 +1,77 @@
 import { storageService } from './async-storage.service.js'
-import { utilService ,makeId ,saveToStorage, loadFromStorage} from './util.service.js'
 
-const toy_KEY = 'toyDB'
-let gtoys = utilService.loadFromStorage(toy_KEY) || []  
-
-const labels = ['On wheels', 'Box game', 'Art', 'Baby', 'Doll', 'Puzzle',
-
-'Outdoor', 'Battery Powered']
-
-const demoToys = [
-    {
-        _id: 't101',
-        name: 'Talking Doll',
-        imgUrl: 'hardcoded-url-for-now',
-        price: 123,
-        labels: ['Doll', 'Battery Powered', 'Baby'],
-        createdAt: Date.now(),
-        inStock: true,
-    }
-]
-
-_createtoys()
-
-
-
+const STORAGE_KEY = 'toys'
 
 export const toyService = {
     query,
-    get,
-    remove,
     save,
-    getEmptyToy,
-    getDefaultFilter,
-    getLabels,
-    saveAll
+    saveAll,
+    getRandomToy,
 }
 
+// Load toys with filters
 function query(filterBy = {}) {
-    return storageService.query(toy_KEY)
+    return storageService.query(STORAGE_KEY)
         .then(toys => {
+            let filteredToys = toys
+
+            // Text search
             if (filterBy.txt) {
                 const regExp = new RegExp(filterBy.txt, 'i')
-                toys = toys.filter(toy => regExp.test(toy.name))
+                filteredToys = filteredToys.filter(toy => regExp.test(toy.name))
             }
-            return toys
+
+            // In stock filter
+            if (filterBy.inStock !== undefined) {
+                filteredToys = filteredToys.filter(toy => toy.inStock === filterBy.inStock)
+            }
+
+            // Labels filter
+            if (filterBy.labels?.length) {
+                filteredToys = filteredToys.filter(toy => 
+                    toy.labels.some(label => filterBy.labels.includes(label))
+                )
+            }
+
+            // Sorting
+            if (filterBy.sortBy) {
+                if (filterBy.sortBy === 'name') filteredToys.sort((a, b) => a.name.localeCompare(b.name))
+                if (filterBy.sortBy === 'price') filteredToys.sort((a, b) => a.price - b.price)
+                if (filterBy.sortBy === 'created') filteredToys.sort((a, b) => b.createdAt - a.createdAt)
+            }
+
+            return filteredToys
         })
 }
 
-function get(toyId) {
-    return storageService.get(toy_KEY, toyId)
-        .then(_setNextPrevToyId)
-}
-
-function remove(toyId) {
-    return storageService.remove(toy_KEY, toyId)
-}
-
+// Save or update a single toy
 function save(toy) {
-    if (toy._id) {
-        return storageService.put(toy_KEY, toy)
-            .then(savedToy => {
-                const idx = gtoys.findIndex(t => t._id === toy._id)
-                if (idx !== -1) gtoys[idx] = savedToy
-                utilService.saveToStorage(toy_KEY, gtoys)
-                return savedToy
-            })
-    } else {
-        toy._id = makeId()
-        gtoys.unshift(toy)
-        utilService.saveToStorage(toy_KEY, gtoys)
-        return Promise.resolve(toy)
-    }
+    return storageService.post(STORAGE_KEY, toy)
 }
 
-function getDefaultFilter() {
-    return { txt: '' }
-}
-
-function getLabels() {
-    return ['On wheels', 'Box game', 'Art', 'Baby', 'Doll', 'Puzzle', 'Outdoor', 'Battery Powered']
-}
-
-
-function _createtoys() {
-    let toys = utilService.loadFromStorage(toy_KEY)
-    if (!toys || !toys.length) {
-        gtoys = demoToys // demoToys should be defined somewhere
-        utilService.saveToStorage(toy_KEY, gtoys)
-    } else {
-        gtoys = toys
-    }
-    return gtoys
-}
-
-function getEmptyToy() {
-    return {
-        name: '',
-        price: 100,
-        type: 'Funny',
-        inStock: true,
-        imgUrl: 'https://via.placeholder.com/150'
-    }
-}
-
+// Replace all toys (for optimistic remove)
 function saveAll(toys) {
-    gtoys = toys
-    utilService.saveToStorage(toy_KEY, gtoys)
-    return Promise.resolve(gtoys)
+    return storageService.post(STORAGE_KEY, toys)
 }
+
+// Example random toy generator
+function getRandomToy() {
+    const labels = ['On wheels','Box game','Art','Baby','Doll','Puzzle','Outdoor','Battery Powered']
+    return {
+        _id: Date.now() + '',
+        name: 'Toy ' + Math.floor(Math.random() * 100),
+        price: Math.floor(Math.random() * 100),
+        inStock: Math.random() > 0.5,
+        labels: [labels[Math.floor(Math.random() * labels.length)]],
+        createdAt: Date.now()
+    }
+}
+// Default filter
+toyService.getDefaultFilter = function() {
+    return {
+        txt: '',
+        inStock: undefined,
+        labels: [],
+        sortBy: ''
+    }
+} 

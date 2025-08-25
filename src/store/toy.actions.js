@@ -4,7 +4,7 @@ import {
     SET_TOYS,
     REMOVE_TOY,
     SAVE_TOY,
-    SET_FILTER,
+    SET_FILTER_BY,
     SET_IS_LOADING,
     TOY_UNDO,
     
@@ -12,19 +12,20 @@ import {
 import { showSuccessMsg } from "../services/event-bus.service.js"
 
 
-export function loadToys() {
-    const filterBy = store.getState().toyModule.filterBy
+export async function loadToys() {
+    const { filterBy } = store.getState().toyModule
     store.dispatch({ type: SET_IS_LOADING, isLoading: true })
-    return toyService.query(filterBy)
-        .then(toys => {
-            store.dispatch({ type: SET_TOYS, toys })
-        })
-        .catch(err => {
-            console.error('Cannot load toys', err)
-            throw err
-        })
-        .finally(() => store.dispatch({ type: SET_IS_LOADING, isLoading: false }))
+    try {
+        const toys = await toyService.query(filterBy)
+        store.dispatch({ type: SET_TOYS, toys })
+    } catch (err) {
+        console.error('Cannot load toys', err)
+        showErrorMsg('Cannot load toys!')
+    } finally {
+        store.dispatch({ type: SET_IS_LOADING, isLoading: false })
+    }
 }
+
 
 export function removeToyOptimistic(toyId) {
     const currentToys = store.getState().toyModule.toys
@@ -53,6 +54,10 @@ export function saveToy(toy) {
         })
 }
 
+
+
 export function setFilterBy(filterBy) {
-    store.dispatch({ type: SET_FILTER, filterBy })
+    store.dispatch({ type: SET_FILTER_BY, filterBy })
+    return loadToys() // reload toys with new filter
 }
+
